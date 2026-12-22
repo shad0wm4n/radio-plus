@@ -1,0 +1,31 @@
+RADIO+ TV 1.0 – Android TV/Google TV (TCL, Sony, Android box)
+==============================================================
+To je IZVORNI ANDROID PROJEKT, NE ŠE PREVEDEN APK.
+Prikazuje objavljeno spletno aplikacijo https://slo-radio.netlify.app v WebView.
+Brez interneta radijskih streamov ne bo mogoče poslušati.
+
+KAKO BREZ ANDROID STUDIA NAREDIŠ APK V BRSKALNIKU
+1. V GitHub ustvari nov repozitorij (npr. radio-plus-tv).
+2. Razširi ZIP, nato na GitHub naloži VSE datoteke in mape tako,
+   da so app/, .github/, build.gradle in settings.gradle v korenu.
+   Opomba: GitHubov spletni Upload files včasih skrije .github mapo;
+   preveri, da obstaja .github/workflows/build-apk.yml.
+3. V zavihku Actions izberi 'Izdelaj Radio Plus TV APK' -> Run workflow.
+4. Po uspehu prenesi artifact 'Radio_Plus_TV_APK', razširi ZIP in dobiš app-debug.apk.
+5. APK za enostavno TV namestitev objavi na svojem Netlify (kot statično datoteko
+   npr. https://slo-radio.netlify.app/radio-plus-tv.apk) ali GitHub Releases.
+6. Na TV odpri Downloader, vpiši neposredni URL do .apk in klikni Go.
+7. Če TV zahteva dovoljenje: Settings -> Apps -> Special app access ->
+   Install unknown apps -> Downloader -> Allow. Nato izberi Install.
+
+TV UPORABA
+Daljinec: smerne tipke izbirajo gumbe; OK potrjuje; Nazaj vrne stran/izhod.
+Predvajanje in metapodatki ostanejo odvisni od spletnega Radio+ in TV WebView.
+Android TV WebView ni nujno enak kot namizni Edge; različne naprave lahko
+različno podpirajo MSE, kodeke in avdio predvajanje. Zahteva TV test.
+
+VARNOST
+APK nameščaj samo iz svojega preverjenega naslova.
+Testna (debug) različica ni primerna za javno objavo v Google Play.
+Ob poznejši spremembi spletnega Radio+ se TV prikaz osveži brez novega APK,
+če se ne spremeni sam Android ovoj.

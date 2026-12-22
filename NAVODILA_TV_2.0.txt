@@ -1,0 +1,53 @@
+RADIO+ TV 2.0 — POENOSTAVLJENI VMEŠNIK ZA ANDROID TV
+===================================================
+
+KAJ JE NOVO
+- Samostojen TV-pogled, 5 velikih postaj naenkrat, izbiranje s puščicami.
+- Velika naslovnica skladbe na levi: na TV zaslonu do okoli 440 CSS px.
+- Brez lovljenja srčkov, drsnikov in majhnih gumbov.
+- Predvajanje, metapodatki, naslovnice in postaje prihajajo iz obstoječega
+  https://slo-radio.netlify.app/ — glavnega spletnega Radio+ ni treba spreminjati.
+- Ročni zagon iz menija Android TV; brez samodejnega zagona.
+
+UPRAVLJANJE Z DALJINCEM
+- GOR / DOL: izbira postaje.
+- OK: predvajaj oziroma začasno ustavi izbrano postajo.
+- GOR na prvi postaji: izbere vrh s tremi kategorijami.
+- LEVO / DESNO na vrhu: Priljubljene, Vse postaje, Moje postaje.
+- LEVO iz seznama: izbere levi predvajalnik; OK: predvajaj/pavza.
+- DESNO iz predvajalnika: vrnitev na seznam postaj.
+- MENU (če ga ima daljinec): doda/odstrani izbrano postajo iz Priljubljenih.
+- VOL+ / VOL-: glasnost televizorja (drsnika v TV-vmesniku ni).
+- NAZAJ: vrnitev na seznam; naslednji pritisk zapre aplikacijo.
+
+NAJLAŽJA POSODOBITEV TV 1.0 NA 2.0 PREK GITHUBA
+1. Odpri https://github.com/shad0wm4n/radio-plus-tv
+2. V veji main zamenjaj naslednji dve datoteki in dodaj eno novo:
+   app/src/main/java/si/radioplus/tv/MainActivity.java   (zamenjaj)
+   app/src/main/assets/tv-simple.js                      (nova datoteka)
+   app/build.gradle                                      (zamenjaj)
+   Mapo in poti ohrani TOČNO.
+3. Če uporabiš ZIP s popravkom, razširi ZIP in z GitHub Add file → Upload files
+   naloži vsebino ob ohranjenih mapah (najbolje iz Raziskovalca Windows).
+4. Commit changes na vejo main sproži GitHub Actions (obstoječi workflow).
+5. V Actions odpri uspešno zgrajeni 'build', prenesi njegov artifact ZIP,
+   razširi in poišči app-debug.apk.
+6. Po želji ga preimenuj v radio-plus-tv-v2.apk in na GitHub Releases
+   objavi pod novo oznako 2.0 (NE prepisuj izdaje 1.0).
+7. Z AFTVnews URL Shortener https://go.aftvnews.com/ ustvari novo številčno
+   kodo za neposredno povezavo do novega APK-ja.
+8. V Downloaderju na televizorju vnesi novo kodo, prenesi in namesti APK.
+
+POMEMBNO O PODPISU
+GitHubov debug APK je lahko pri naslednji gradnji podpisan z drugim ključem.
+Če Android izpiše 'App not installed' zaradi konflikta podpisa, moraš
+najprej odstraniti staro aplikacijo. To lahko izbriše TV-lokalne priljubljene.
+Glavni spletni Radio+ in njegove nastavitve na računalniku niso prizadeti.
+
+OMEJITVE
+- TV-vmesnik odseva aktualne postaje z obstoječe spletne strani.
+- Dejanskega zvoka na TCL/Sony/Android box tukaj ni bilo mogoče preizkusiti;
+  izdelava APK mora uspeti na GitHub Actions in uporabnik mora izvesti TV test.
+- Različne različice Android WebView lahko drugače podpirajo kodeke/stream-e.
+- Priljubljene na TV so lokalne tej aplikaciji, niso samodejno sinhronizirane
+  s Priljubljenimi v računalnikovem Edge.
