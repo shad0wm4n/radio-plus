@@ -20,6 +20,8 @@ public class MainActivity extends Activity {
     private static final String RADIO_URL="https://slo-radio.netlify.app/";
     private WebView web;
     private boolean exitArmed=false;
+    private long okDown=0;
+    private boolean okLong=false;
     private String tvScript="";
 
     private String readAsset(String name){
@@ -79,10 +81,16 @@ public class MainActivity extends Activity {
             }
             return true; // Never let WebView trap focus in an HTML volume slider.
         }
+        if(key==KeyEvent.KEYCODE_CHANNEL_UP||key==KeyEvent.KEYCODE_CHANNEL_DOWN){
+            if(e.getAction()==KeyEvent.ACTION_DOWN&&e.getRepeatCount()==0)runJs("window.RadioTvNav&&RadioTvNav.page("+(key==KeyEvent.KEYCODE_CHANNEL_UP?-1:1)+")");
+            return true;
+        }
         if(key==KeyEvent.KEYCODE_DPAD_CENTER||key==KeyEvent.KEYCODE_ENTER){
-            if(e.getAction()==KeyEvent.ACTION_DOWN&&e.getRepeatCount()==0){
-                exitArmed=false;
-                runJs("window.RadioTvNav&&RadioTvNav.select()");
+            if(e.getAction()==KeyEvent.ACTION_DOWN){
+                if(e.getRepeatCount()==0){okDown=e.getEventTime();okLong=false;exitArmed=false;}
+                else if(!okLong&&e.getEventTime()-okDown>=650){okLong=true;runJs("window.RadioTvNav&&RadioTvNav.favorite()");}
+            }else if(e.getAction()==KeyEvent.ACTION_UP&&!e.isCanceled()&&!okLong){
+                runJs(e.getEventTime()-okDown>=650?"window.RadioTvNav&&RadioTvNav.favorite()":"window.RadioTvNav&&RadioTvNav.select()");
             }
             return true;
         }

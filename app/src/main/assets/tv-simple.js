@@ -3,11 +3,11 @@
  * DPAD navigates ONLY the high-level TV controls; no HTML range can capture focus. */
 (function(){
  'use strict';
- if(window.RadioTvNav && window.RadioTvNav.version === '2.0')return;
+ if(window.RadioTvNav && window.RadioTvNav.version === '2.1')return;
  const $=id=>document.getElementById(id);
  const site=(selector)=>document.querySelector(selector);
  const parseFavs=()=>{try{const v=JSON.parse(localStorage.getItem('favs')||'[]');return Array.isArray(v)?v:[]}catch(e){return []}};
- const state={tab:null,focus:'list',index:0,stationIds:[],stations:[],lastSignature:'',lastArt:'',lastName:'',lastSong:'',lastStatus:'',lastPlaying:false,initialized:false};
+ const PAGE=10; const state={tab:null,focus:'list',index:0,stationIds:[],stations:[],lastSignature:'',lastArt:'',lastName:'',lastSong:'',lastStatus:'',lastPlaying:false,initialized:false};
  const clean=x=>(x||'').trim();
  const sourceTab=()=>site('.sidebar nav .nav.active')?.getAttribute('data-tab')||document.body.getAttribute('data-tab')||'all';
  const activeItems=()=>Array.from(document.querySelectorAll('#stationGrid .station[data-station-id]'));
@@ -20,6 +20,16 @@
     playing:el.classList.contains('on')
  }));
  function validUrl(src){try{const u=new URL(src,document.baseURI);return /^https?:$/.test(u.protocol)?u.href:''}catch(e){return ''}}
+ const failedLogos=new Set(); const goodLogos=new Map();
+ function family(name){return /capris/i.test(name)?'capris':/rock radio/i.test(name)?'rock radio':/center/i.test(name)?'center':''}
+ function logoInto(w,s){
+  const f=family(s.name); const candidates=[s.logo,goodLogos.get(s.id),...state.stations.filter(x=>x.id!==s.id&&f&&family(x.name)===f).map(x=>x.logo)];
+  const urls=[...new Set(candidates.map(validUrl).filter(x=>x.startsWith('https:')))];
+  const fallback=()=>{w.replaceChildren(el('span','','♫'));w.style.background='#263b50';w.style.color='#fff'};
+  fallback();let i=0;
+  function next(){if(!w.isConnected)return;while(i<urls.length&&failedLogos.has(urls[i]))i++;if(i>=urls.length)return;const u=urls[i++],im=new Image();im.alt='';im.onload=()=>{goodLogos.set(s.id,u);if(w.isConnected){w.replaceChildren(im);w.style.background=''}};im.onerror=()=>{failedLogos.add(u);next()};im.src=u;}
+  queueMicrotask(next);
+ }
  const safeText=(el,value)=>{if(el&&el.textContent!==value)el.textContent=value};
  function el(tag,cl,txt){const n=document.createElement(tag);if(cl)n.className=cl;if(txt!==undefined)n.textContent=txt;return n}
  function build(){
@@ -38,10 +48,10 @@
       font-size:clamp(19px,2.2vw,34px);font-weight:850;letter-spacing:-.03em}
     #rptv-root .rptv-brand-icon{width:44px;height:44px;border-radius:12px;background:#1f334a;
       display:grid;place-items:center;font-size:30px}
-    #rptv-root .rptv-cover{width:min(90%,42vh,440px);aspect-ratio:1/1;border-radius:23px;
+    #rptv-root .rptv-cover{width:min(100%,55vh,600px);aspect-ratio:1/1;border-radius:23px;
       background:#26364b;display:grid;place-items:center;overflow:hidden;position:relative;flex:0 1 auto;
       box-shadow:0 14px 36px #060e17a0}
-    #rptv-root .rptv-cover>img{width:100%;height:100%;object-fit:cover;display:block}
+    #rptv-root .rptv-cover>img{width:100%;height:100%;object-fit:contain;display:block}
     #rptv-root .rptv-cover-empty{font-size:clamp(65px,8vw,130px);color:#8095a8}
     #rptv-root .rptv-name{font-size:clamp(22px,2.1vw,33px);font-weight:850;
       text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
@@ -66,7 +76,7 @@
       font-size:clamp(14px,1.2vw,20px);font-weight:750}
     #rptv-root .rptv-tab.active{background:#294763;color:white;border-color:#58758b}
     #rptv-root .rptv-tab.focused{outline:4px solid #f6f7fb;outline-offset:3px}
-    #rptv-root .rptv-list{min-height:0;flex:1;display:grid;grid-template-rows:repeat(5,minmax(0,1fr));gap:clamp(10px,1.5vh,20px)}
+    #rptv-root .rptv-list{min-height:0;flex:1;display:grid;grid-template-rows:repeat(5,minmax(0,1fr));grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:column;gap:clamp(10px,1.5vh,20px)}
     #rptv-root .rptv-station{display:flex;gap:clamp(14px,1.4vw,25px);align-items:center;
       min-height:0;min-width:0;padding:clamp(10px,1.1vh,18px) clamp(13px,1.6vw,27px);
       background:#1b2c41;border-radius:20px;border:2px solid #314459}
@@ -83,8 +93,18 @@
     #rptv-root .rptv-footer{display:flex;justify-content:space-between;align-items:center;color:#9fb0c2;
       font-size:clamp(11px,1.05vw,17px);gap:15px}
     #rptv-root .rptv-player-focused{border-color:#fff!important;box-shadow:0 0 0 4px #ffffff38}
+    #rptv-root .rptv-brand,#rptv-root .rptv-topline,#rptv-root .rptv-hint{display:none}
+    #rptv-root .rptv-control{padding:3px 12px;min-width:0;border:0;background:transparent;font-size:16px}
+    #rptv-root .rptv-control .rptv-playicon{font-size:20px}
+    #rptv-root .rptv-tabs{grid-template-columns:repeat(2,minmax(0,1fr));width:100%;margin-top:auto}
+    #rptv-root .rptv-station{padding:8px 12px;gap:12px}
+    #rptv-root .rptv-icon{height:clamp(44px,7vh,84px);width:clamp(44px,7vh,84px)}
+    #rptv-root .rptv-label{flex-direction:row;align-items:center;gap:6px}
+    #rptv-root .rptv-label strong{font-size:clamp(14px,1.35vw,25px);white-space:normal;overflow-wrap:anywhere;line-height:1.15}
+    #rptv-root .rptv-heart{color:#ff718c;font-size:22px;flex:none}
+    #rptv-root .rptv-indicator{width:auto;flex:none;font-size:20px}
     @media(max-height:690px){#rptv-root{padding:16px;gap:16px}#rptv-root .rptv-left{padding:14px;gap:6px}
-       #rptv-root .rptv-cover{width:min(82%,34vh,300px)}#rptv-root .rptv-brand-icon{width:30px;height:30px;font-size:18px}
+       #rptv-root .rptv-cover{width:min(100%,48vh,600px)}#rptv-root .rptv-brand-icon{width:30px;height:30px;font-size:18px}
        #rptv-root .rptv-hint{font-size:11px}#rptv-root .rptv-song{min-height:0}}
     @media(max-width:850px){#rptv-root{grid-template-columns:minmax(210px,39%) 1fr;gap:13px;padding:12px}
        #rptv-root .rptv-left{padding:12px}#rptv-root .rptv-icon{height:44px;width:44px}}
@@ -100,10 +120,10 @@
    <div class="rptv-hint">OK: predvajaj / pavza · Glasnost: tipki TV<br>Levo: predvajalnik · Desno: seznam</div></section>
    <section class="rptv-right"><div class="rptv-topline"><h1>Radijske postaje</h1><span id="rptv-count" class="rptv-count"></span></div>
    <nav class="rptv-tabs" id="rptv-tabs"><div class="rptv-tab" data-tvtab="fav">♥ Priljubljene</div>
-   <div class="rptv-tab" data-tvtab="all">Vse postaje</div><div class="rptv-tab" data-tvtab="mine">Moje postaje</div></nav>
+   <div class="rptv-tab" data-tvtab="all">Vse postaje</div></nav>
    <div class="rptv-list" id="rptv-list" aria-label="Seznam postaj"></div>
-   <footer class="rptv-footer"><span id="rptv-page"></span><span>↑↓ postaja · OK poslušaj · MENU priljubljena</span></footer></section>`;
-  document.body.append(root);
+   <footer class="rptv-footer"><span id="rptv-page"></span><span>↑↓←→ postaja · CH ± stran · OK poslušaj · dolg OK ♥ · VOL ±</span></footer></section>`;
+  document.body.append(root);root.querySelector(".rptv-left").append($("rptv-tabs"));
   // Prevent Android accessibility/focus from stepping through hundreds of web controls.
   root.querySelectorAll('*').forEach(n=>{if(n instanceof HTMLElement)n.tabIndex=-1});
  }
@@ -118,19 +138,19 @@
   const stations=state.stations;
   const list=$('rptv-list');if(!list)return;
   list.replaceChildren();
-  const begin=Math.floor(state.index/5)*5;
-  const batch=stations.slice(begin,begin+5);
+  const begin=Math.floor(state.index/PAGE)*PAGE;
+  const batch=stations.slice(begin,begin+PAGE);
   batch.forEach((s,i)=>{
    const card=el('div','rptv-station');card.dataset.tvId=s.id;
    if(s.playing)card.classList.add('playing');
    if(state.focus==='list'&&begin+i===state.index)card.classList.add('focused');
-   const image=el('div','rptv-icon');if(validUrl(s.logo)){const im=new Image();im.alt='';im.src=s.logo;image.append(im)}else image.textContent='♫';
-   const title=el('div','rptv-label');title.append(el('strong','',s.name),el('small','',s.desc||'Radio v živo'));
+   const image=el('div','rptv-icon');logoInto(image,s);
+   const title=el('div','rptv-label');title.append(el('strong','',s.name));if(s.faved)title.append(el('span','rptv-heart','♥'));
    const arrow=el('span','rptv-indicator',s.playing?'Ⅱ':'▶');
    card.append(image,title,arrow);list.append(card);
   });
-  for(let i=batch.length;i<5;i++){const blank=el('div');blank.style.visibility='hidden';list.append(blank)}
-  safeText($('rptv-page'),stations.length?((begin+1)+'–'+Math.min(begin+5,stations.length)+' / '+stations.length):'Ni najdenih postaj');
+  for(let i=batch.length;i<PAGE;i++){const blank=el('div');blank.style.visibility='hidden';list.append(blank)}
+  safeText($('rptv-page'),stations.length?((begin+1)+'–'+Math.min(begin+PAGE,stations.length)+' / '+stations.length):'Ni najdenih postaj');
   safeText($('rptv-count'),stations.length+' postaj');
   document.querySelectorAll('#rptv-tabs .rptv-tab').forEach(x=>{
    x.classList.toggle('active',x.dataset.tvtab===state.tab);
@@ -143,14 +163,14 @@
   if(!state.tab){
    state.tab=sourceTab();
   }
-  const actualTab=sourceTab();
+  const actualTab=sourceTab();if(actualTab==='mine'){setTab('all');return;}
   if(actualTab!==state.tab){state.tab=actualTab;state.index=0;state.lastSignature=''}
   const records=stationRecords();
   const ids=records.map(s=>s.id).join('|');
   const old=state.stationIds.join('|');
   state.stations=records;state.stationIds=records.map(s=>s.id);
   if(state.index>=records.length)state.index=Math.max(0,records.length-1);
-  const sig=ids+'::'+records.map(s=>(s.playing?'1':'0')+(s.faved?'1':'0')).join('')+'::'+state.index+'::'+state.focus+'::'+state.tab;
+  const sig=ids+'::'+records.map(s=>(s.playing?'1':'0')+(s.faved?'1':'0')+s.logo).join('|')+'::'+state.index+'::'+state.focus+'::'+state.tab;
   if(sig!==state.lastSignature||old!==ids){state.lastSignature=sig;redrawList()}
   const playerName=clean($('playerName')?.textContent)||'Izberi postajo';
   const artist=clean(site('#playerSong .song-artist370')?.textContent);
@@ -179,20 +199,17 @@
   if(!state.initialized)return false;
   const len=state.stations.length;
   if(state.focus==='list'){
-   if(dir==='up'){
-    if(state.index>0)state.index--;
-    else state.focus='tabs';
-   }else if(dir==='down'&&state.index<len-1)state.index++;
-   else if(dir==='left')state.focus='player';
+   const row=state.index%5,col=Math.floor((state.index%PAGE)/5);
+   if(dir==='up'&&row>0)state.index--;
+   else if(dir==='down'&&row<4&&state.index+1<len)state.index++;
+   else if(dir==='right'&&col===0&&state.index+5<len)state.index+=5;
+   else if(dir==='left'&&col===1)state.index-=5;
+   else if(dir==='left')state.focus='tabs';
   }else if(state.focus==='tabs'){
-   const tabs=['fav','all','mine'];let i=tabs.indexOf(state.tab);
-   if(dir==='left'&&i>0)setTab(tabs[i-1]);
-   else if(dir==='right'&&i<tabs.length-1)setTab(tabs[i+1]);
-   else if(dir==='down')state.focus='list';
-   else if(dir==='up')state.focus='player';
+   if(dir==='left')setTab('fav');else if(dir==='right'){if(state.tab==='fav')setTab('all');else state.focus='list'}
+   else if(dir==='up')state.focus='player';else if(dir==='down')state.focus='list';
   }else if(state.focus==='player'){
-   if(dir==='right')state.focus='list';
-   else if(dir==='down')state.focus='tabs';
+   if(dir==='right')state.focus='list';else if(dir==='down')state.focus='tabs';
   }
   state.lastSignature='';refresh();return true;
  }
@@ -220,14 +237,14 @@
   if(state.initialized)return;
   build();state.initialized=true;
   let saved='all';try{saved=localStorage.getItem('radio_tv_tab_20')||'all'}catch(e){}
-  if(!['fav','all','mine'].includes(saved))saved='all';
+  if(!['fav','all'].includes(saved))saved='all';
   let storedTab=null;try{storedTab=localStorage.getItem('radio_tv_tab_20')}catch(e){}
   if(!storedTab&&parseFavs().length)saved='fav';
   // For a fresh TV installation, show the full directory instead of an empty favorites tab.
   setTab(saved);
   setInterval(refresh,1400);refresh();
  }
- window.RadioTvNav={version:'2.0',init,move,select,favorite,back,home:()=>{state.focus='list';state.index=0;state.lastSignature='';refresh()}};
+ window.RadioTvNav={version:'2.1',init,move,select,favorite,back,page:(d)=>{state.index=Math.max(0,Math.min(state.stations.length-1,(Math.floor(state.index/PAGE)+d)*PAGE));state.focus='list';state.lastSignature='';refresh()},home:()=>{state.focus='list';state.index=0;state.lastSignature='';refresh()}};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(init,450),{once:true});
  else setTimeout(init,450);
 })();
