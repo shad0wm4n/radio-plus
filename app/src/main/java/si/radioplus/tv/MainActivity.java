@@ -34,6 +34,7 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle b){
         super.onCreate(b);
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().getDecorView().setSystemUiVisibility(
           View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
         tvScript=readAsset("tv-simple.js");
@@ -82,7 +83,7 @@ public class MainActivity extends Activity {
             return true; // Never let WebView trap focus in an HTML volume slider.
         }
         if(key==KeyEvent.KEYCODE_CHANNEL_UP||key==KeyEvent.KEYCODE_CHANNEL_DOWN){
-            if(e.getAction()==KeyEvent.ACTION_DOWN&&e.getRepeatCount()==0)runJs("window.RadioTvNav&&RadioTvNav.page("+(key==KeyEvent.KEYCODE_CHANNEL_UP?-1:1)+")");
+            if(e.getAction()==KeyEvent.ACTION_DOWN&&e.getRepeatCount()==0)runJs("window.RadioTvNav&&RadioTvNav.page("+(key==KeyEvent.KEYCODE_CHANNEL_UP?1:-1)+")");
             return true;
         }
         if(key==KeyEvent.KEYCODE_DPAD_CENTER||key==KeyEvent.KEYCODE_ENTER){
@@ -113,6 +114,8 @@ public class MainActivity extends Activity {
         return super.dispatchKeyEvent(e); // Hardware volume keys work as normal.
     }
     @Override public void onBackPressed(){runJs("window.RadioTvNav&&RadioTvNav.back()");}
+    @Override protected void onPause(){runJs("window.RadioTvNav&&RadioTvNav.foreground(false)");super.onPause();}
+    @Override protected void onResume(){super.onResume();runJs("window.RadioTvNav&&RadioTvNav.foreground(true)");}
     @Override protected void onDestroy(){
         if(web!=null){web.loadUrl("about:blank");web.destroy();web=null;}
         super.onDestroy();
