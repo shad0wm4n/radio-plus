@@ -5,6 +5,8 @@ import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.View;
 import android.webkit.WebChromeClient;
+import android.webkit.JavascriptInterface;
+import android.view.WindowManager;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -23,6 +25,25 @@ public class MainActivity extends Activity {
     private long okDown=0;
     private boolean okLong=false;
     private String tvScript="";
+    private boolean foreground=false;
+    private boolean backPending=false;
+    private void screen(boolean active,int percent){
+        if(!foreground){getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);return;}
+        if(active)getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        WindowManager.LayoutParams attrs=getWindow().getAttributes();
+        // The TV view dims its own pixels, independent of hardware backlight support.
+        if(attrs.screenBrightness!=-1f){attrs.screenBrightness=-1f;getWindow().setAttributes(attrs);}
+    }
+    public final class ScreenBridge {
+        @JavascriptInterface public void update(boolean active,int percent){
+            runOnUiThread(()->{
+                if(web==null||web.getUrl()==null)return;
+                Uri uri=Uri.parse(web.getUrl());
+                if("https".equals(uri.getScheme())&&"slo-radio.netlify.app".equals(uri.getHost()))screen(active,percent);
+            });
+        }
+    }
 
     private String readAsset(String name){
         try(InputStream in=getAssets().open(name);ByteArrayOutputStream out=new ByteArrayOutputStream()){
@@ -34,7 +55,7 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle b){
         super.onCreate(b);
-        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        foreground=true;
         getWindow().getDecorView().setSystemUiVisibility(
           View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
         tvScript=readAsset("tv-simple.js");
@@ -43,6 +64,7 @@ public class MainActivity extends Activity {
         web.setFocusable(true);
         web.setFocusableInTouchMode(true);
         web.setWebChromeClient(new WebChromeClient());
+        web.addJavascriptInterface(new ScreenBridge(),"RadioTvScreen");
         WebSettings settings=web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -60,7 +82,8 @@ public class MainActivity extends Activity {
                 return true;
             }
             @Override public void onPageFinished(WebView v,String url){
-                if(!tvScript.isEmpty())v.evaluateJavascript(tvScript,null);
+                Uri uri=Uri.parse(url);
+                if("https".equals(uri.getScheme())&&"slo-radio.netlify.app".equals(uri.getHost())&&!tvScript.isEmpty())v.evaluateJavascript(tvScript,null);
             }
         });
         setContentView(web);
@@ -83,7 +106,7 @@ public class MainActivity extends Activity {
             return true; // Never let WebView trap focus in an HTML volume slider.
         }
         if(key==KeyEvent.KEYCODE_CHANNEL_UP||key==KeyEvent.KEYCODE_CHANNEL_DOWN){
-            if(e.getAction()==KeyEvent.ACTION_DOWN&&e.getRepeatCount()==0)runJs("window.RadioTvNav&&RadioTvNav.page("+(key==KeyEvent.KEYCODE_CHANNEL_UP?1:-1)+")");
+            if(e.getAction()==KeyEvent.ACTION_DOWN&&e.getRepeatCount()==0){exitArmed=false;runJs("window.RadioTvNav&&RadioTvNav.page("+(key==KeyEvent.KEYCODE_CHANNEL_UP?1:-1)+")");}
             return true;
         }
         if(key==KeyEvent.KEYCODE_DPAD_CENTER||key==KeyEvent.KEYCODE_ENTER){
@@ -101,12 +124,16 @@ public class MainActivity extends Activity {
             return true;
         }
         if(key==KeyEvent.KEYCODE_BACK){
-            if(e.getAction()==KeyEvent.ACTION_UP){
+            if(e.getAction()==KeyEvent.ACTION_UP&&!backPending){
                 if(exitArmed){moveTaskToBack(true);exitArmed=false;}
-                else {
-                    runJs("window.RadioTvNav&&RadioTvNav.back()");
-                    exitArmed=true;
-                    Toast.makeText(this,"Nazaj še enkrat za izhod iz Radio+ TV",Toast.LENGTH_SHORT).show();
+                else if(web!=null){
+                    backPending=true;
+                    web.evaluateJavascript("!!(window.RadioTvNav&&RadioTvNav.back())",result->{
+                        backPending=false;
+                        if("true".equals(result)){exitArmed=false;return;}
+                        exitArmed=true;
+                        Toast.makeText(this,"Nazaj še enkrat za izhod iz Radio+ TV",Toast.LENGTH_SHORT).show();
+                    });
                 }
             }
             return true;
@@ -114,8 +141,8 @@ public class MainActivity extends Activity {
         return super.dispatchKeyEvent(e); // Hardware volume keys work as normal.
     }
     @Override public void onBackPressed(){runJs("window.RadioTvNav&&RadioTvNav.back()");}
-    @Override protected void onPause(){runJs("window.RadioTvNav&&RadioTvNav.foreground(false)");super.onPause();}
-    @Override protected void onResume(){super.onResume();runJs("window.RadioTvNav&&RadioTvNav.foreground(true)");}
+    @Override protected void onPause(){foreground=false;exitArmed=false;getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);WindowManager.LayoutParams a=getWindow().getAttributes();a.screenBrightness=-1f;getWindow().setAttributes(a);runJs("window.RadioTvNav&&RadioTvNav.foreground(false)");super.onPause();}
+    @Override protected void onResume(){super.onResume();foreground=true;runJs("window.RadioTvNav&&RadioTvNav.foreground(true)");}
     @Override protected void onDestroy(){
         if(web!=null){web.loadUrl("about:blank");web.destroy();web=null;}
         super.onDestroy();

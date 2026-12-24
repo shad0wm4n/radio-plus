@@ -4,7 +4,7 @@
     <uses-feature android:name="android.software.leanback" android:required="true" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <application android:allowBackup="false" android:label="Radio+ TV"
-        android:icon="@mipmap/ic_launcher" android:banner="@drawable/tv_banner"
+        android:icon="@drawable/radio_launcher" android:banner="@drawable/tv_banner"
         android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.NoActionBar"
         android:hardwareAccelerated="true">
       <activity android:name=".MainActivity" android:exported="true"
